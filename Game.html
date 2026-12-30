@@ -1,0 +1,901 @@
+<!-- Index -->
+<head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        *{
+            font-family: "Press Start 2P", system-ui;
+            font-weight: 400;
+            font-style: normal;
+        }
+        body{
+            background-color: black;
+        }
+        canvas {
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        h1{
+            margin: 0;
+        }
+        button{
+            cursor: pointer;
+            font-size: 16px;
+        }
+    </style>
+</head>
+
+    <div style="display: inline-block; position: relative">
+       <div id="overlappingDiv" style="background-color: black; position: absolute; top: 0; right: 0; left: 0; bottom: 0; opacity: 0; pointer-events: none; z-index:10"></div>
+   
+        <canvas></canvas>
+        <div id="userInterface" style="display: none"> 
+           <!--Enemy Health Bar-->
+           <div style="background-color: white; width: 250px; position: absolute; top: 50px; left: 50px; border: 2px solid black; padding: 12px;">
+                <h1 style="font-size: 16px;"> Lepido </h1>
+                <div style="position: relative;">
+                    <div style="height: 5px; background-color: #ddd; margin-top: 10px;"></div>
+                    <div id="enemyHealthBar" style="height: 5px; background-color: lime; position: absolute; top: 0; left: 0; right: 0;"></div>
+                </div>
+           </div>
+   
+           <!-- Player Health Bar-->
+           <div style="background-color: white; width: 250px; position: absolute; top: 550px; right: 50px; border: 2px solid black; padding: 12px;">
+               <h1 style="font-size: 16px;"> Amber </h1>
+               <div style="position: relative;">
+                   <div style="height: 5px; background-color: #ddd; margin-top: 10px;"></div>
+                   <div id="playerHealthBar" style="height: 5px; background-color: lime; position: absolute; top: 0; left: 0; right: 0;"></div>
+               </div>
+           </div>
+        
+            <div style="background-color: white; height: 200px; position:absolute; bottom: 0; left: 0; right: 0; border: 2px solid black; display: flex;">
+               <!-- Dilague Box -->
+                <div id="dialogueBox" style="position: absolute; height: 200px; top: 0; right: 0; left: 0; bottom: 0; background-color: white; padding: 12px; display: none; cursor: pointer">
+                nsdjfhwjbf
+                </div>
+                <!-- Dilague Box -->
+                <div id="attacksBox" style="width: 66.66%; display: grid; grid-template-columns: repeat(2,1fr);">
+                
+                </div>
+                <div style="display: flex; align-items: center; justify-content: center; width: 33.33%; border-left: 2px solid black;">
+                    <h1 id="attackType" style="font-size: 16px;">Attack Type</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.9.1/gsap.min.js" integrity="sha512-H6cPm97FAsgIKmlBA4s774vqoN24V5gSQL4yBTDOY2su2DeXZVhQPxFK4P6GPdnZqM9fg1G3cMv5wD7e6cFLZQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.3/howler.min.js" integrity="sha512-6+YN/9o9BWrk6wSfGxQGpt3EUK6XeHi6yeHV+TYD2GR0Sj/cggRpXr1BrAQf0as6XslxomMUxXp2vIl+fv0QRA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="collision_data.js"></script>
+<script src="Battle%20Zone%20Map1.js"></script>
+<script src="attacks.js"></script>
+<script src="monsters.js"></script>
+<script src="music.js"></script>
+
+<!-- Index Java Script -->
+<script> 
+    const canvas=document.querySelector('canvas');
+    const c=canvas.getContext('2d')
+    c.imageSmoothingEnabled = false;
+    console.log(gsap)
+    
+    canvas.width=1425;
+    canvas.height=875;
+    let lastkey = ""
+    
+    const collisionMap = [];
+    for (let i=0; i<collision.length; i+=100){
+        collisionMap.push(collision.slice(i, 80 + i));
+    }
+    
+    const battleZonesMap1 = [];
+    for (let i=0; i<BattleZone1.length; i+=100){
+        battleZonesMap1.push(BattleZone1.slice(i, 80 + i));
+    }
+    
+    class Boundary{
+        static width = 36;
+        static height = 36;
+        constructor({position}){
+            this.position = position;
+            this.width = 36;
+            this.height = 36;
+        }
+        draw() {
+            c.fillStyle = 'rgba(255,0,0,0.0)';
+            c.fillRect(this.position.x,this.position.y,this.width,this.height);
+        }
+    }
+    
+    const boundaries = []
+    const offset = {
+        x: -330,
+        y: -380
+    }
+    
+    collisionMap.forEach((row,i)=>{
+        row.forEach((symbol,j)=>{
+            if (symbol === 1025){
+                boundaries.push(
+                    new Boundary({
+                        position: {
+                            x: j * Boundary.width + offset.x,
+                            y: i * Boundary.height + offset.y
+                        }
+                    })
+                )
+            }
+        })
+    })
+    
+    console.log(boundaries)
+    
+    const battleZone = []
+    battleZonesMap1.forEach((row,i)=>{
+        row.forEach((symbol,j)=>{
+            if (symbol === 1025){
+                battleZone.push(
+                    new Boundary({
+                        position: {
+                            x: j * Boundary.width + offset.x,
+                            y: i * Boundary.height + offset.y
+                        }
+                    })
+                )
+            }
+        })
+    })
+    console.log(battleZone);
+    
+    const image= new Image()
+    image.src="./Beast Tamer Map 1.png"
+    
+    const foregroundimage= new Image()
+    foregroundimage.src="./overtop.png"
+    
+    const Playerdown = new Image()
+    Playerdown.src="./Playerwalk_Down.png"
+    
+    const Playerup = new Image()
+    Playerup.src="./Playerwalk_Up.png"
+    
+    const Playerleft = new Image()
+    Playerleft.src="./Playerwalk_Left.png"
+    
+    const Playerright = new Image()
+    Playerright.src="./Playerwalk_Right.png"
+
+    class Sprite{
+        constructor({position,velocity,image,frames = { max: 1 }, sprites,animate = false}){
+            this.position = position
+            this.image = image
+            this.frames = { ...frames, val: 0, elapsed: 0 }
+            this.sWidth = this.image.width/this.frames.max
+            this.sHeight = this.image.height
+            
+            this.image.onload = () =>{
+                this.sWidth = this.image.width/this.frames.max
+                this.sHeight = this.image.height
+            }
+            this.animate = animate;
+            this.sprites = sprites;
+            this.opacity = 1;
+        }
+                
+        draw(){
+            c.save()
+            c.globalAlpha = this.opacity
+            c.drawImage(
+                this.image,
+                this.frames.val * this.sWidth,
+                0,
+                this.sWidth,
+                this.sHeight,
+                this.position.x,
+                this.position.y,
+                this.sWidth,
+                this.sHeight
+            )
+            c.restore()
+            
+            if(!this.animate) return
+            
+            if(this.frames.max>1){
+                this.frames.elapsed++
+            }
+            
+            if(this.frames.elapsed % 10 === 0){
+                if(this.frames.val < this.frames.max - 1) this.frames.val++
+                else this.frames.val = 0
+            }
+        }   
+    }
+    
+    class Monster extends Sprite{
+        constructor({position,velocity,image,frames = { max: 1 }, sprites,animate = false,isEnemy = false, name,attacks}){
+            super({
+                position,velocity,image,frames, sprites,animate
+            })
+            this.health = 100;
+            this.isEnemy = isEnemy;
+            this.name = name;
+            this.attacks = attacks;
+        }
+        
+        faint(){
+            console.log('Faint');
+            document.querySelector('#dialogueBox').innerHTML = this.name + " fainted!"
+            gsap.to(this.position,{
+                y: this.position.y + 20
+            })
+            gsap.to(this,{
+                opacity: 0
+            })
+        }
+        
+        attack({attack,recipient, renderredSprites}){
+            document.querySelector('#dialogueBox').style.display = 'block'
+            document.querySelector('#dialogueBox').innerHTML = this.name + ' used ' + attack.name
+            
+            let healthBar = '#enemyHealthBar'
+            if(this.isEnemy)  healthBar = '#playerHealthBar'
+            
+            recipient.health = recipient.health - attack.damage
+            
+            switch(attack.name){
+                case "Fireball":
+                    audio.FireballHit.play()
+                    const fireballImage = new Image()
+                    fireballImage.src = './Fireball.png'
+                    const fireBall = new Sprite({
+                        position: {
+                            x:this.position.x,
+                            y:this.position.y
+                        },
+                        image: fireballImage,
+                        frames:{
+                            max: 4,
+                            hold: 10
+                        },
+                        animate: true
+                    })
+                    renderredSprites.splice(1, 0, fireBall)
+                    gsap.to(fireBall.position,{
+                        x: recipient.position.x,
+                        y: recipient.position.y,
+                        onComplete: () => {
+                            //audio.FireballHit.play()
+                            renderredSprites.splice(1,1)
+                            gsap.to(healthBar,{
+                                width: recipient.health + '%'
+                            })
+                            gsap.to(recipient.position,{
+                                x: recipient.position.x + 10,
+                                yoyo: true,
+                                repeat: 5,
+                                duration: 0.08,
+                            })
+                            gsap.to(recipient,{
+                                opacity: 0,
+                                repeat: 5,
+                                yoyo: true,
+                                duration: 0.08
+                            })
+                        }
+                    })
+                    break;
+                case "Flame":
+                    const flameImage = new Image()
+                    flameImage.src = './Flame.png'
+                    const flame = new Sprite({
+                        position: {
+                            x:recipient.position.x,
+                            y:recipient.position.y
+                        },
+                        image: flameImage,
+                        frames:{
+                            max: 8,
+                            hold: 10
+                        },
+                        animate: true
+                    })
+                    renderredSprites.push(flame)
+                    gsap.to(flame.position,{
+                        x: recipient.position.x,
+                        y: recipient.position.y,
+                        duration: 0.4,
+                        onComplete: () => {
+                            audio.FlameHit.play()
+                            const index = renderredSprites.indexOf(flame)
+                            if (index > -1){   
+                                renderredSprites.splice(index,1)
+                            }
+                            gsap.to(healthBar,{
+                                width: recipient.health + '%'
+                            })
+                            gsap.to(recipient.position,{
+                                x: recipient.position.x + 10,
+                                yoyo: true,
+                                repeat: 5,
+                                duration: 0.08,
+                            })
+                            gsap.to(recipient,{
+                                opacity: 0,
+                                repeat: 5,
+                                yoyo: true,
+                                duration: 0.08
+                            })
+                        }
+                    })
+                    break;
+                case "Explosion":
+                    const explosionImage = new Image()
+                    explosionImage.src = './Explosion.png'
+                    const explosion = new Sprite({
+                        position: {
+                            x:recipient.position.x,
+                            y:recipient.position.y
+                        },
+                        image: explosionImage,
+                        frames:{
+                            max: 9,
+                            hold: 10
+                        },
+                        animate: true
+                    })
+                    renderredSprites.push(explosion)
+                    gsap.to({},{
+                        duration: 0.6,
+                        onComplete: () => {
+                            audio.ExplosionHit.play()
+                            const index = renderredSprites.indexOf(explosion)
+                            if (index > -1){   
+                                renderredSprites.splice(index,1)
+                            }
+                            gsap.to(healthBar,{
+                                width: recipient.health + '%'
+                            })
+                            gsap.to(recipient.position,{
+                                x: recipient.position.x + 10,
+                                yoyo: true,
+                                repeat: 5,
+                                duration: 0.08,
+                            })
+                            gsap.to(recipient,{
+                                opacity: 0,
+                                repeat: 5,
+                                yoyo: true,
+                                duration: 0.08
+                            })
+                        }
+                    })
+                    break;
+                case "Tackle":
+                    const tl = gsap.timeline()
+                    
+                    let movementDistance = 20
+                    if(this.enemy)  movementDistance = - 20
+                    
+                    tl.to(this.position, {
+                        x: this.position.x - movementDistance
+                    }).to(this.position, {
+                        x: this.position.x + movementDistance * 2,
+                        duration: 0.1,
+                        onComplete: () => {
+                            //Enemy get hit
+                            audio.TackleHit.play()
+                            gsap.to(healthBar,{
+                                width: recipient.health + '%'
+                            })
+                            gsap.to(recipient.position,{
+                                x: recipient.position.x + 10,
+                                yoyo: true,
+                                repeat: 5,
+                                duration: 0.08,
+                            })
+                            gsap.to(recipient,{
+                                opacity: 0,
+                                repeat: 5,
+                                yoyo: true,
+                                duration: 0.08
+                            })
+                        }
+                    }).to(this.position, {
+                        x: this.position.x
+                    })
+                    break;
+                case "Razor Leaf":
+                    const razorLeafImage = new Image()
+                    razorLeafImage.src = './Razor Leaf.png'
+                    const razorLeaf = new Sprite({
+                        position: {
+                            x:recipient.position.x,
+                            y:recipient.position.y
+                        },
+                        image: razorLeafImage,
+                        frames:{
+                            max: 8,
+                            hold: 10
+                        },
+                        animate: true
+                    })
+                    renderredSprites.push(razorLeaf)
+                    gsap.to(razorLeaf.position,{
+                        x: recipient.position.x,
+                        y: recipient.position.y,
+                        duration: 0.4,
+                        onComplete: () => {
+                            audio.RazonleafHit.play()
+                            const index = renderredSprites.indexOf(razorLeaf)
+                            if (index > -1){   
+                                renderredSprites.splice(index,1)
+                            }
+                            gsap.to(healthBar,{
+                                width: recipient.health + '%'  
+                            })
+                            gsap.to(recipient.position,{
+                                x: recipient.position.x + 10,
+                                yoyo: true,
+                                repeat: 5,
+                                duration: 0.08,
+                            })
+                            gsap.to(recipient,{
+                                opacity: 0,
+                                repeat: 5,
+                                yoyo: true,
+                                duration: 0.08
+                            })
+                        }
+                    })
+                    break;
+                case "Stone Edge":
+                    const stoneEdgeImage = new Image()
+                    stoneEdgeImage.src = './Stone Edge.png'
+                    const stoneEdge = new Sprite({
+                        position: {
+                            x:recipient.position.x,
+                            y:recipient.position.y
+                        },
+                        image: stoneEdgeImage,
+                        frames:{
+                            max: 10,
+                            hold: 10
+                        },
+                        animate: true
+                    })
+                    renderredSprites.push(stoneEdge)
+                    gsap.to(stoneEdge.position,{
+                        x: recipient.position.x,
+                        y: recipient.position.y,
+                        duration: 0.4,
+                        onComplete: () => {
+                            const index = renderredSprites.indexOf(stoneEdge)
+                            if (index > -1){   
+                                renderredSprites.splice(index,1)
+                            }
+                            gsap.to(healthBar,{
+                                width: recipient.health + '%'  
+                            })
+                            gsap.to(recipient.position,{
+                                x: recipient.position.x + 10,
+                                yoyo: true,
+                                repeat: 5,
+                                duration: 0.08,
+                            })
+                            gsap.to(recipient,{
+                                opacity: 0,
+                                repeat: 5,
+                                yoyo: true,
+                                duration: 0.08
+                            })
+                        }
+                    })
+                    break;
+            }
+        }
+    }
+    
+    //Player animation
+    
+    const player = new Sprite({
+        position: {
+            x: canvas.width / 2 - 64 / 4 / 2,
+            y: canvas.height / 2 - 64 / 4 / 2,
+            rowY: 0
+        },
+        image : Playerdown,
+        frames : {
+            max: 4
+        },
+        sprites: {
+            up: Playerup,
+            left: Playerleft,
+            right: Playerright,
+            down: Playerdown,
+        }
+    })
+    
+    const background = new Sprite({position: { x: offset.x, y: offset.y},image: image })
+    const foreground = new Sprite({position: { x: offset.x, y: offset.y},image: foregroundimage })
+    
+    
+    const keys = {
+        w: {
+            pressed: false
+        },
+        a: {
+            pressed: false
+        },
+        s: {
+            pressed: false
+        },
+        d: {
+            pressed: false
+        }
+    }
+    
+    
+    const movables = [background, ...boundaries,...battleZone ,foreground]
+    function rectangularCollision({rectangle1, rectangle2}){
+        return (
+            rectangle1.position.x + rectangle1.sWidth >= rectangle2.position.x && 
+            rectangle1.position.x <= rectangle2.position.x + rectangle2.width && 
+            rectangle1.position.y <= rectangle2.position.y + rectangle2.height && 
+            rectangle1.position.y + rectangle1.sHeight >= rectangle2.position.y
+        )
+    }
+    
+    const battle = {
+        initiated: false
+    }
+    
+    function animate(){
+        const animationId = window.requestAnimationFrame(animate)
+        console.log(animationId)
+        c.clearRect(0,0,canvas.width,canvas.height)
+        background.draw()
+        boundaries.forEach(boundary=>{
+            boundary.draw(background.position)
+        })
+        battleZone.forEach(Zone=>{
+            Zone.draw()
+        })
+        
+        player.draw()
+        foreground.draw()
+        
+        let moving = true
+        player.animate = false
+        
+        if(battle.initiated) return
+        
+        //Battle Activation
+        if(keys.w.pressed || keys.a.pressed || keys.s.pressed || keys.d.pressed ){
+            for (let i=0;i<battleZone.length;i++){
+                const Zone = battleZone[i]
+                const overlappingArea = (Math.min(player.position.x + player.sWidth, Zone.position.x + Zone.width) - Math.max(player.position.x, Zone.position.x)) * (Math.min(player.position.y + player.sHeight, Zone.position.y + Zone.height) - Math.max(player.position.y, Zone.position.y))
+                if(
+                    rectangularCollision({
+                        rectangle1: player,
+                        rectangle2: Zone
+                    }) && overlappingArea > (player.sWidth * player.sHeight) / 2 && Math.random() < 0.01
+                    
+                ){
+                    console.log("Activate Battle")
+                    
+                    //Deactivate current animation loop
+                    window.cancelAnimationFrame(animationId)
+                    
+                    audio.Map.stop()
+                    audio.Battle.play()
+                    battle.initiated = true
+                    gsap.to('#overlappingDiv',{
+                        opacity: 1,
+                        repeat:  3,
+                        yoyo: true,
+                        duration: 0.3,
+                        onComplete(){
+                            gsap.to('#overlappingDiv',{
+                                opacity: 1,
+                                duration: 0.3,
+                                onComplete(){
+                                    initBattle()
+                                    animateBattle()
+                                    gsap.to('#overlappingDiv',{opacity: 0, duration: 0.3})
+                                }
+                            })
+                        }
+                    })
+                    break
+                }
+            }
+        }
+        
+        player.image = player.sprites.down
+        
+        if(keys.w.pressed && lastkey === "w"){
+            player.animate = true;
+            player.image = player.sprites.up 
+            
+            for (let i=0;i<boundaries.length;i++){
+                const boundary = boundaries[i]
+                if(
+                    rectangularCollision({
+                        rectangle1: player,
+                        rectangle2: {...boundary, position: {
+                            x: boundary.position.x,
+                            y: boundary.position.y + 3
+                        }}
+                    })
+                ){
+                    console.log("colliding")
+                    moving = false
+                    break
+                }
+            }
+            
+            if(moving){
+                movables.forEach((movable) => {movable.position.y += 3})
+            }
+        }
+        else if(keys.a.pressed && lastkey === "a"){
+            player.animate = true;
+            player.image = player.sprites.left
+            for (let i=0;i<boundaries.length;i++){
+                const boundary = boundaries[i]
+                if(
+                    rectangularCollision({
+                        rectangle1: player,
+                        rectangle2: {...boundary, position: {
+                            x: boundary.position.x + 3,
+                            y: boundary.position.y
+                        }}
+                    })
+                ){
+                    console.log("colliding")
+                    moving = false
+                    break
+                }
+            }
+            if(moving){
+                movables.forEach((movable) => {movable.position.x += 3})
+            }
+        }
+        else if(keys.s.pressed && lastkey === "s"){
+            player.animate = true;
+            player.image = player.sprites.down
+            for (let i=0;i<boundaries.length;i++){
+                const boundary = boundaries[i]
+                if(
+                    rectangularCollision({
+                        rectangle1: player,
+                        rectangle2: {...boundary, position: {
+                            x: boundary.position.x,
+                            y: boundary.position.y - 3
+                        }}
+                    })
+                ){
+                    console.log("colliding")
+                    moving = false
+                    break
+                }
+            }
+            if(moving){
+                movables.forEach((movable) => {movable.position.y -= 3})
+            }
+        }
+        else if(keys.d.pressed && lastkey === "d"){
+            player.animate = true;
+            player.image = player.sprites.right
+            for (let i=0;i<boundaries.length;i++){
+                const boundary = boundaries[i]
+                if(
+                    rectangularCollision({
+                        rectangle1: player,
+                        rectangle2: {...boundary, position: {
+                            x: boundary.position.x - 3,
+                            y: boundary.position.y
+                        }}
+                    })
+                ){
+                    console.log("colliding")
+                    moving = false
+                    break
+                }
+            }
+            if(moving){
+                movables.forEach((movable) => {movable.position.x -= 3})
+            }
+        }   
+    }
+    animate()
+    
+    const battleBackgroundImage = new Image()
+    battleBackgroundImage.src = "./Battle Ground.png"
+    
+    const battleBackground = new Sprite({position: {x: 0,y: 0},image: battleBackgroundImage})
+    
+    //Enemy Monster
+    let Lepido
+    
+    // Player Monster
+    let Amber
+    
+    let renderredSprites
+    
+    let battleAnimationId;
+    
+    //Attack List 
+    let queue
+    
+    //Reinitializing the battle
+    function initBattle(){
+        document.querySelector("#userInterface").style.display = "block"
+        document.querySelector("#dialogueBox").style.display = "none"
+        document.querySelector("#enemyHealthBar").style.width = "100%"
+        document.querySelector("#playerHealthBar").style.width = "100%"
+        document.querySelector("#attacksBox").innerHTML = " "
+        
+        Lepido = new Monster(monsters.Lepido)
+        Amber = new Monster(monsters.Amber)
+        renderredSprites = [Amber,Lepido]
+        queue = []
+        
+        Amber.attacks.forEach(attack => {
+            const button = document.createElement('button')
+            button.innerHTML = attack.name
+            document.querySelector('#attacksBox').append(button)
+        })
+        
+        //ATTACKS 
+        document.querySelectorAll('button').forEach(button => {
+            button.addEventListener('click',(e)=>{
+                console.log(e.currentTarget.innerHTML);
+                console.log(attacks[e.currentTarget.innerHTML]);
+                const selectedAttack = attacks[e.currentTarget.innerHTML]
+            
+                //Player Attack
+                Amber.attack({
+                    attack: selectedAttack,
+                    recipient: Lepido,
+                    renderredSprites
+                })
+            
+                if (Lepido.health <= 0){
+                    queue.push(() => {
+                        Lepido.faint()
+                    })
+                    queue.push(()=>{
+                        //fade back to black as bettle ended
+                        gsap.to('#overlappingDiv',{
+                            opacity: 1,
+                            onComplete: () => {
+                                cancelAnimationFrame(battleAnimationId)
+                                battle.initiated = false
+                                animate()
+                                document.querySelector("#userInterface").style.display = 'none'
+                                gsap.to("#overlappingDiv",{
+                                    opacity: 0
+                                })
+                                audio.Battle.stop()
+                                audio.Map.play()
+                            }
+                        })
+                    })
+                }
+            
+                //Enemy Attack
+                const randomAttackLepido = Lepido.attacks[Math.floor(Math.random()*Lepido.attacks.length)];
+            
+                queue.push(() => {
+                    Lepido.attack({
+                        attack: randomAttackLepido,
+                        recipient: Amber,
+                        renderredSprites
+                    })
+                    if (Amber.health <= 0){
+                        queue.push(() => {
+                            Amber.faint()
+                        })
+                        queue.push(()=>{
+                        //fade back to black as bettle ended
+                        gsap.to('#overlappingDiv',{
+                            opacity: 1,
+                            onComplete: () => {
+                                cancelAnimationFrame(battleAnimationId)
+                                battle.initiated = false
+                                animate()
+                                document.querySelector("#userInterface").style.display = 'none'
+                                gsap.to("#overlappingDiv",{
+                                    opacity: 0
+                                })
+                                audio.Battle.stop()
+                                audio.Map.play()
+                            }
+                        })
+                    })
+                }
+            })
+        })
+        
+            button.addEventListener('mouseenter',(e) => {
+                const selectedAttack = attacks[e.currentTarget.innerHTML]
+                document.querySelector('#attackType').innerHTML = selectedAttack.type
+                document.querySelector('#attackType').style.color = selectedAttack.color
+            })
+        })
+    }
+    
+    function animateBattle(){
+        battleAnimationId = window.requestAnimationFrame(animateBattle)
+        //c.clearRect(0, 0, canvas.width, canvas.height)
+        battleBackground.draw()
+        //console.log("Animating Battle")
+        renderredSprites.forEach((sprite) => {
+            sprite.draw()    
+        })
+    }
+    
+    document.querySelector('#dialogueBox').addEventListener('click', (e) => {
+        if (queue.length > 0){
+            queue[0]()
+            queue.shift()
+        }
+        else{
+            e.currentTarget.style.display = 'none'
+        }
+        console.log('clicked dialogue')
+    });
+    
+    addEventListener('keydown',(e) => {
+        switch(e.key){
+            case "w":
+                keys.w.pressed = true
+                lastkey = "w"
+                break;
+            case "a":
+                keys.a.pressed = true
+                lastkey = "a"
+                break;
+            case "s":
+                keys.s.pressed = true
+                lastkey = "s"
+                break;
+            case "d":
+                keys.d.pressed = true
+                lastkey = "d"
+                break;
+        }
+        //console.log(keys)
+    })
+    
+    window.addEventListener('keyup',(e) => {
+        switch(e.key){
+            case "w":
+                keys.w.pressed = false
+                break;
+            case "a":
+                keys.a.pressed = false
+                break;
+            case "s":
+                keys.s.pressed = false
+                break;
+            case "d":
+                keys.d.pressed = false
+                break;
+        }
+        //console.log(keys)
+    })
+   
+    let clicked = false
+    addEventListener('click',() => {
+        if (!clicked){
+            audio.Map.play()
+            clicked = true
+        }
+    })
+    
+</script> 
